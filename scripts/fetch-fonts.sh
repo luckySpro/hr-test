@@ -21,4 +21,4 @@ f=TTFont(sys.argv[1]); instantiateVariableFont(f,{"wght":700},inplace=True); f.s
 PY
 python3 -m fontTools.subset "$tmp/bold.ttf" --text-file="$tmp/text.txt" --flavor=woff2 \
   --layout-features='*' --output-file="$out" || warn "字体裁剪失败，跳过字体内嵌"
-echo "已生成 $out（$(wc -c < "$out") 字节）"
+echo "已生成 ${out}（$(wc -c < "${out}") 字节）"
