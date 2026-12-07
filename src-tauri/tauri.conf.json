@@ -21,7 +21,9 @@
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
@@ -43,16 +45,21 @@
       "minimumSystemVersion": "10.15"
     },
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
       "nsis": {
-        "languages": ["SimpChinese", "English"],
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
         "displayLanguageSelector": false
       }
     }
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAzMDZEMzYzQjIxMjVDMTAKUldRUVhCS3lZOU1HQS9XT2NtNEI0VjhGK05xOGdCU1ZhdlU0NkdBSk5yRjdLM3RSZlgwM3FYSEgK",
       "endpoints": [
         "https://github.com/luckySpro/hr-test/releases/latest/download/latest.json"
       ],
