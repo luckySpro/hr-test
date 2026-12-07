@@ -23,7 +23,19 @@ const save=(id,st)=>{mem[id]=st;try{localStorage.setItem('b5:'+id,JSON.stringify
 const count=id=>load(id).a.filter(v=>v!=null).length;
 const done=id=>count(id)===TESTS[id].items.length;
 const deepDone=()=>UNITS.filter(u=>done('ipip-'+u));
-let view='home',cur=null,timer=null;
+let view='home',cur=null,timer=null,cd=null;
+const JOURNEY=['tipi','cbf',...UNITS.map(u=>'ipip-'+u)];
+const SEG_NAME=id=>id==='tipi'?'快测':id==='cbf'?'标准版':'深度版 · '+NAMES[TESTS[id].unit];
+const nextSeg=()=>JOURNEY.find(id=>!done(id));
+const minsLeft=()=>Math.max(1,Math.round(JOURNEY.reduce((a,id)=>a+(TESTS[id].items.length-count(id)),0)*7/60));
+const segMin=id=>Math.max(1,Math.round((TESTS[id].items.length-count(id))*7/60));
+/* 全程路线：快测 · 标准版 · 深度版 5 个单元 */
+function path(active){
+ const dot=id=>{const c=id===active?'c':done(id)?'d':count(id)?'p':'';const u=TESTS[id].unit;
+  return `<button class="pdot ${c}" ${u&&done(id)?`style="background:var(--${u});border-color:var(--${u})"`:''} data-${done(id)?'res':'go'}="${id}" title="${SEG_NAME(id)}" aria-label="${SEG_NAME(id)}${done(id)?'（已完成）':''}"></button>`};
+ const grp=(label,ids)=>`<div class="pgp"><span>${label}</span><div class="pds">${ids.map(dot).join('')}</div></div>`;
+ return `<div class="path">${grp('快测',['tipi'])}<i class="pline"></i>${grp('标准版',['cbf'])}<i class="pline"></i>${grp('深度版',UNITS.map(u=>'ipip-'+u))}</div>`}
+function stopCountdown(){if(cd){clearInterval(cd);cd=null}const c=$('#cdt');if(c)c.textContent=''}
 
 /* theme */
 const root=document.documentElement;
@@ -33,7 +45,7 @@ $('#tg').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'da
 function nav(){const st=id=>done(id)?'✓':count(id)?`${count(id)}/${TESTS[id].items.length}`:'';
  const it=(k,label,dot,em)=>`<button class="nl${view===k||(k==='deep'&&cur?.startsWith?.('ipip')&&view!=='home'&&view!=='about')?' on':''}" data-nav="${k}">${dot?`<i style="background:var(--${dot})"></i>`:''}${label}${em?`<em>${em}</em>`:''}</button>`;
  $('#nav').innerHTML=it('home','总览')+'<h4>测试</h4>'+it('tipi','快测 · 1 分钟','',st('tipi'))+it('cbf','标准版 · 5 分钟','',st('cbf'))+it('deep','深度版 · 5 个单元','',deepDone().length+'/5')+'<h4>其他</h4>'+it('about','关于与说明');}
-function show(v){view=v;for(const s of ['home','deep','quiz','res','about'])$('#v-'+s).hidden=s!==v;nav();window.scrollTo(0,0)}
+function show(v){stopCountdown();view=v;Sound.view(v);for(const s of ['home','deep','quiz','res','about'])$('#v-'+s).hidden=s!==v;nav();window.scrollTo(0,0)}
 
 /* profile: best available source, all as 0–1 with N = neuroticism */
 function profile(){
@@ -65,8 +77,11 @@ function card(id,lv,title,desc,n,min,ids){
 function renderHome(){
  const pr=profile();
  $('#v-home').innerHTML=`<div class="hero"><div><h1>${pr?'你的五维轮廓':'先花 1 分钟，看看你的五维轮廓'}</h1>
- <p>${pr?`当前图形来自<b>${pr.src}</b>的结果。做更长的版本后，这里会自动换成更精确的那一份。`:'三套量表按长度分开。先做 10 题快测看个大概，有兴趣再做标准版或深度版；深度版拆成 5 个 3 分钟的小单元，可以分几次做完，进度自动保存。'}</p>
- <div class="cta">${pr?`<button class="btn pri" data-res="${pr.src==='快测'?'tipi':pr.src==='标准版'?'cbf':'ipip-all'}">查看详细解读</button><button class="btn" data-nav="${pr.src==='快测'?'cbf':'deep'}">做更精确的版本</button>`:`<button class="btn pri" data-nav="tipi">开始快测</button><button class="btn" data-nav="cbf">直接做标准版</button>`}</div>
+ <p>${pr?`当前图形来自<b>${pr.src}</b>的结果。继续往下做，这里会自动换成更精确的那一份。`:'全程分 7 小段，从 1 分钟快测开始，一段接一段往下做；每段结束马上看到这一段的结果，想停随时停，进度自动保存。'}</p>
+ ${path(null)}
+ <div class="cta">${(()=>{const n=nextSeg(),started=JOURNEY.some(id=>count(id));
+  if(!n)return `<button class="btn pri" data-res="ipip-all">查看完整结果</button>`;
+  return `<button class="btn pri big" data-go="${n}">${started?'继续测试':'开始测试'}<small>${started?'下一段：'+SEG_NAME(n)+' · ':''}全程还剩约 ${minsLeft()} 分钟</small></button>${pr?`<button class="btn" data-res="${pr.src==='快测'?'tipi':pr.src==='标准版'?'cbf':'ipip-all'}">查看当前结果</button>`:''}`})()}</div>
  <div class="src">答案只保存在本机，不会上传。</div></div>
  <div class="fig">${radar(pr&&pr.p)}</div></div>
  <div class="tests">${card('tipi','第一步','快测','两个形容词一题，先看大致方向。',10,1,['tipi'])}
@@ -82,23 +97,23 @@ function renderDeep(){const dd=deepDone();
 function start(id){cur=id;const st=load(id),t=TESTS[id].items.length;if(st.i>=t||st.a[st.i]!=null){const g=st.a.findIndex(v=>v==null);st.i=g<0?(st.a.length<t?st.a.length:0):g}save(id,st);renderQ()}
 function renderQ(){
  const T=TESTS[cur],S=SCALE[T.scale],st=load(cur),n=T.items.length,i=st.i,it=T.items[i];
- const got=st.a.filter(v=>v!=null).length,pct=got/n,left=Math.max(1,Math.round((n-got)*5/60));
+ const got=st.a.filter(v=>v!=null).length,pct=got/n,left=Math.max(1,Math.round((n-got)*7/60));
  const cheer=pct>=.75?'最后一小段了，马上出结果':pct>=.5?'已经过半，按第一感觉答就好':pct>=.25?'节奏不错，不用想太久':'凭直觉选，没有对错';
  const k=S.max-S.min+1,mid=(k-1)/2,sz=j=>Math.round(30+Math.abs(j-mid)/mid*18);
  const segs=n<=40?Array.from({length:n},(_,j)=>`<i class="${j===i?'c':st.a[j]!=null?'d':''}"></i>`).join(''):`<i class="d" style="flex:${got}"></i><i style="flex:${n-got}"></i>`;
- $('#v-quiz').innerHTML=`<div class="qtop"><span><b>${esc(T.title)}</b> · ${T.sub}</span><span>${i+1} / ${n} · 约剩 ${left} 分钟</span></div>
+ $('#v-quiz').innerHTML=`${path(cur)}<div class="qtop"><span><b>${esc(T.title)}</b> · ${T.sub}</span><span>${i+1} / ${n} · 约剩 ${left} 分钟</span></div>
  <div class="seg">${segs}</div><div class="cheer">${cheer}</div>
  <div class="qc fade"><small>${S.stem}</small><h2>${esc(it[0])}</h2>
  <div class="scale">${S.labels.map((l,j)=>`<button class="dot${st.a[i]===S.min+j?' on':''}" style="width:${sz(j)}px;height:${sz(j)}px" data-v="${S.min+j}" aria-label="${l}" title="${l}">${j+1}</button>`).join('')}</div>
  <div class="ends"><span>← ${S.ends[0]}</span><span>${S.ends[1]} →</span></div><div class="pick">${st.a[i]!=null?S.labels[st.a[i]-S.min]:''}</div></div>
- <div class="qf"><button class="btn" data-back ${i?'':'disabled'}>上一题</button><button class="btn" data-pause>先存着，稍后继续</button></div>
+ <div class="qf"><button class="btn" data-back ${i?'':'disabled'}>上一题</button><button class="btn" data-pause>先存着，休息一下</button></div>
  <div class="kb">数字键 1–${k} 作答 · ← 上一题</div>`;
  show('quiz')}
 function answer(v){
- const T=TESTS[cur],S=SCALE[T.scale],st=load(cur);st.a[st.i]=v;save(cur,st);
+ const T=TESTS[cur],S=SCALE[T.scale],st=load(cur);st.a[st.i]=v;save(cur,st);Sound.tick((v-S.min)/(S.max-S.min));
  for(const b of document.querySelectorAll('.dot'))b.classList.toggle('on',+b.dataset.v===v);$('.pick').textContent=S.labels[v-S.min];
  const next=T.items.findIndex((_,j)=>j>st.i&&st.a[j]==null),gap=T.items.findIndex((_,j)=>st.a[j]==null);
- clearTimeout(timer);timer=setTimeout(()=>{if(gap<0){st.i=T.items.length;save(cur,st);renderRes(cur)}else{st.i=next>=0?next:gap;save(cur,st);renderQ()}},260)}
+ clearTimeout(timer);timer=setTimeout(()=>{if(gap<0){st.i=T.items.length;save(cur,st);const all=!nextSeg();Sound.done(all);renderRes(all?'ipip-all':cur,{justDone:cur,final:all})}else{st.i=next>=0?next:gap;save(cur,st);renderQ()}},260)}
 function back(){const st=load(cur);if(st.i>0){st.i=Math.min(st.i,TESTS[cur].items.length)-1;save(cur,st);renderQ()}}
 
 function score(id){
@@ -114,27 +129,79 @@ function trait(d,r,S,fac){const L=lvl(r.pct);
  <div class="mt"><i style="width:${Math.max(3,r.pct*100)}%;background:var(--${d})"></i></div><p>${DESC[d][L]}</p><span class="raw">${raw}</span>
  ${fs.length?`<div class="fs">${fs.map(x=>`<div class="f"><span>${FACET[x]}</span><div class="mt"><i style="width:${Math.max(4,fac[x].pct*100)}%;background:var(--${d})"></i></div><em>${fac[x].val}</em></div>`).join('')}</div>`:''}</div>`}
 const ORD=['E','A','C','N','S','O'];
-function renderRes(id){cur=id;
+function renderRes(id,opt={}){cur=id;
  const ids=id==='ipip-all'?deepDone().map(u=>'ipip-'+u):[id];let body='',txt=[],p={},has=0;
  for(const x of ids){const r=score(x);for(const d of ORD)if(r.dims[d]){body+=trait(d,r.dims[d],r.S,r.fac);txt.push(`${NAMES[d]}：${LV[lvl(r.dims[d].pct)]}`);
   if(d==='S')p.N=1-r.dims[d].pct;else p[d]=r.dims[d].pct;has++}}
  const full=AX.every(k=>p[k]!=null);
  const title=id==='ipip-all'?'深度版汇总':TESTS[id].title+'结果';
- const tip=id==='tipi'?'想看得更准，可以接着做 40 题的标准版。':id==='cbf'?'想看 30 个细分侧面，可以挑一个深度版单元。':`深度版已完成 ${deepDone().length}/5 个单元${id==='ipip-all'?'':'，可以继续下一个'}。`;
- $('#v-res').innerHTML=`<div class="head"><div><h2>${title}</h2><p>${tip}</p></div></div>
+ const n=nextSeg(),k=JOURNEY.filter(done).length;
+ const tip=opt.final?'7 段全部完成。下面是深度版五个维度的完整结果和 30 个细分侧面。':n?`全程已完成 ${k}/7 段。`:'全部 7 段已完成。';
+ const intro=n=>n==='cbf'?'40 题，每个维度 8 题，比快测更稳定':n==='ipip-N'?'深度版共 5 个单元，每个 24 题，还能看到细分侧面':'24 题，约 3 分钟';
+ const banner=opt.justDone&&n?`<div class="next"><div><span class="nk">第 ${k} 段完成</span><h3>下一段：${SEG_NAME(n)}</h3><p>${intro(n)} · 约 ${segMin(n)} 分钟</p></div>
+  <div class="nact"><button class="btn pri big" data-go="${n}" id="go-next">继续<small id="cdt"></small></button><button class="btn" data-pause>先休息一下</button></div></div>`:'';
+ $('#v-res').innerHTML=`${path(null)}${banner}<div class="head"><div><h2>${opt.final?'全部完成 · 你的五维结果':title}</h2><p>${tip}</p></div></div>
  <div class="rgrid">${full?`<div class="panel"><div class="fig">${radar(p)}</div><p class="note" style="margin-top:8px">图中神经质越高，情绪越容易起伏。竖线标出 40% 与 60% 的分界。</p></div>`:''}
  <div class="panel" style="${full?'':'grid-column:1/-1'}">${body}</div></div>
- <div class="ract"><button class="btn pri" data-nav="${id==='tipi'?'cbf':id==='cbf'?'deep':id.startsWith('ipip')?'deep':'home'}">${id==='tipi'?'继续做标准版':id==='cbf'?'去深度版':'回到深度版'}</button>
+ <div class="ract">${n?`<button class="btn pri" data-go="${n}">继续下一段：${SEG_NAME(n)}</button>`:`<button class="btn pri" data-nav="home">回到总览</button>`}
  <button class="btn" data-copy>复制结果文字</button>${id!=='ipip-all'?`<button class="btn" data-reset="${id}">重做</button>`:''}<span class="st" id="cp"></span></div>`;
- $('#v-res').dataset.t=title+'\n'+txt.join('\n');show('res')}
+ $('#v-res').dataset.t=title+'\n'+txt.join('\n');show('res');
+ if(banner){let s=8;const c=$('#cdt');c.textContent=` · ${s} 秒后自动开始`;
+  cd=setInterval(()=>{s--;if(s<=0){stopCountdown();start(n)}else c.textContent=` · ${s} 秒后自动开始`},1000)}}
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='tg')return;const d=b.dataset;
+document.addEventListener('pointerdown',e=>{if(cd&&!e.target.closest('#go-next'))stopCountdown()},true);
+document.addEventListener('wheel',()=>{if(cd)stopCountdown()},{passive:true});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='tg'||b.id==='snd')return;const d=b.dataset;
  if(d.nav){const k=d.nav;if(k==='home')renderHome();else if(k==='deep')renderDeep();else if(k==='about'){cur=null;show('about')}else{done(k)?renderRes(k):start(k)}}
  else if(d.go)start(d.go);else if(d.res)renderRes(d.res);else if(d.reset){save(d.reset,{a:[],i:0});start(d.reset)}
- else if(d.v)answer(+d.v);else if('back' in d)back();else if('pause' in d)cur?.startsWith('ipip')?renderDeep():renderHome();
+ else if(d.v)answer(+d.v);else if('back' in d)back();else if('pause' in d)renderHome();
  else if('copy' in d){const ok=()=>$('#cp').textContent='已复制';try{navigator.clipboard.writeText($('#v-res').dataset.t).then(ok,()=>$('#cp').textContent='复制失败')}catch(x){$('#cp').textContent='复制失败'}}});
-document.addEventListener('keydown',e=>{if(view!=='quiz')return;const S=SCALE[TESTS[cur].scale],n=+e.key;
+document.addEventListener('keydown',e=>{if(cd&&e.key!=='Enter')stopCountdown();if(view!=='quiz')return;const S=SCALE[TESTS[cur].scale],n=+e.key;
  if(n>=1&&n<=S.max-S.min+1)answer(S.min+n-1);else if(e.key==='ArrowLeft')back()});
+/* ---- 声音：Web Audio 现场合成，不带音频文件。五声音阶（宫商角徵羽）的轻快小旋律 + 答题与完成提示音 ---- */
+const Sound=(()=>{
+ let ctx=null,master=null,music=null,fx=null,on=true,sched=null,next=0,step=0,motif=[],bar=0,vis='home';
+ try{on=localStorage.getItem('b5:sound')!=='off'}catch(e){}
+ const PENTA=[0,2,4,7,9],BPM=104,EIGHTH=60/BPM/2,PROG=[0,4,3,2];
+ const hz=(deg,oct=0)=>{const o=Math.floor(deg/5),d=deg-o*5;return 261.63*2**((PENTA[d]+12*(o+oct))/12)};
+ function init(){
+  if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  try{ctx=new AC()}catch(e){return false}
+  master=ctx.createGain();master.gain.value=on?1:0;master.connect(ctx.destination);
+  const delay=ctx.createDelay(1),fb=ctx.createGain(),wet=ctx.createGain(),lp=ctx.createBiquadFilter();
+  delay.delayTime.value=EIGHTH*3;fb.gain.value=.3;wet.gain.value=.22;lp.type='lowpass';lp.frequency.value=2600;
+  delay.connect(lp);lp.connect(fb);fb.connect(delay);lp.connect(wet);wet.connect(master);
+  music=ctx.createGain();music.gain.value=0;music.connect(master);music.connect(delay);
+  fx=ctx.createGain();fx.gain.value=.9;fx.connect(master);fx.connect(delay);
+  return true}
+ function note(freq,t,dur,vol,dest,type){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'triangle';o.frequency.value=freq;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
+ function mallet(freq,t,vol,dest){note(freq,t,.55,vol,dest,'triangle');note(freq*4,t,.12,vol*.25,dest,'sine')}
+ function newMotif(){let d=7;motif=Array.from({length:16},(_,i)=>{if(i%2&&Math.random()<.45)return null;d=Math.min(12,Math.max(4,d+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));return d})}
+ function tick(){
+  while(next<ctx.currentTime+.25){
+   const s=step%32,b=Math.floor(step/8)%4;
+   if(s===0){bar++;if(!motif.length||bar%2===0)newMotif()}
+   if(step%8===0){const r=PROG[b];note(hz(r,-1),next,1.9,.07,music,'sine');note(hz(r+2,-1),next+EIGHTH*4,1.2,.035,music,'sine')}
+   const m=motif[s%16];if(m!=null)mallet(hz(m+(s>=16&&s%4===0?1:0)),next,s%4===0?.05:.032,music);
+   next+=EIGHTH;step++}}
+ function startMusic(){if(sched||!ctx)return;next=ctx.currentTime+.1;sched=setInterval(tick,90);level()}
+ function level(){if(!music)return;const g=vis==='quiz'?.55:.38;music.gain.cancelScheduledValues(ctx.currentTime);music.gain.setTargetAtTime(on?g:0,ctx.currentTime,.6)}
+ function wake(){if(!init())return;if(ctx.state==='suspended')ctx.resume();startMusic()}
+ ['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,wake,{capture:true}));
+ document.addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
+ function paint(){const b=document.getElementById('snd');if(!b)return;b.setAttribute('aria-label',on?'关闭声音':'打开声音');b.title=on?'声音：开':'声音：关';b.classList.toggle('off',!on)}
+ paint();
+ return{
+  view(v){vis=v;level()},
+  tick(x){if(!ctx||!on)return;const t=ctx.currentTime+.01;mallet(hz(5+Math.round(x*4),1),t,.09,fx)},
+  done(all){if(!ctx||!on)return;const t=ctx.currentTime+.32,seq=all?[0,2,3,5,7,8,10]:[0,2,3,5];
+   seq.forEach((d,i)=>mallet(hz(d,1),t+i*.11,.1,fx));if(all)note(hz(0,0),t,2.4,.08,fx,'sine')},
+  toggle(){on=!on;try{localStorage.setItem('b5:sound',on?'on':'off')}catch(e){}wake();if(master)master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.15);level();paint()}
+ }})();
+document.getElementById('snd').onclick=()=>Sound.toggle();
 renderHome();
 }
 

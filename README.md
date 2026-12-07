@@ -8,7 +8,9 @@
 | 标准版 | CBF-PI-B 中国大五人格问卷简式版（王孟成等 2011） | 40 | 约 5 分钟 |
 | 深度版 | IPIP-NEO-120（Johnson 2014），按维度拆成 5 个 24 题单元 | 120 | 每单元约 3 分钟 |
 
+- **一条路线做到底**：快测 → 标准版 → 深度版 5 个单元，共 7 小段。每段结束立刻看到这一段的结果，8 秒后自动进入下一段（点任意处可停下）。
 - 一题一屏，点选或按数字键后自动跳题，← 返回上一题；进度条、剩余时间和阶段鼓励。
+- 轻快的背景音乐与答题音效：五声音阶旋律由 Web Audio 实时合成，不含音频文件；侧栏喇叭按钮一键开关。
 - 每次作答立即保存，随时“先存着，稍后继续”。
 - 总览页的五维雷达图自动采用已完成的最精确版本；深度版还给出 30 个细分侧面。
 - 答案只存在本机，不联网上传；浅色 / 深色主题。
@@ -18,9 +20,9 @@
 
 | | |
 | --- | --- |
-| ![总览](docs/screenshots/home-light.png) 总览（浅色） | ![答题](docs/screenshots/quiz-light.png) 答题 |
-| ![结果](docs/screenshots/result-light.png) 标准版结果 | ![深度版](docs/screenshots/deep-dark.png) 深度版单元结果（深色） |
-| ![窄窗口](docs/screenshots/home-narrow.png) 窄窗口 | |
+| ![总览](docs/screenshots/home-light.png) 总览与全程路线 | ![答题](docs/screenshots/quiz-light.png) 答题 |
+| ![段落完成](docs/screenshots/segment-done.png) 一段完成，自动进入下一段 | ![全部完成](docs/screenshots/final-light.png) 全部完成 |
+| ![深度版](docs/screenshots/deep-dark.png) 深色模式 | ![窄窗口](docs/screenshots/quiz-narrow.png) 窄窗口 |
 
 ## 下载安装
 
