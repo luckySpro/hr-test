@@ -9,7 +9,7 @@ repo=luckySpro/hr-test
 key="$HOME/.tauri/wuwei.key"
 mkdir -p "$HOME/.tauri"
 if [ -f "$key" ]; then
-  echo "已存在 $key，沿用这把密钥（不要重新生成，否则已发布的版本无法验证新包）。"
+  echo "已存在 ${key}，沿用这把密钥（不要重新生成，否则已发布的版本无法验证新包）。"
 else
   pw=$(openssl rand -hex 24)
   printf '%s' "$pw" > "$key.password"; chmod 600 "$key.password"
