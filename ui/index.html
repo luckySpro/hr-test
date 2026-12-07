@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五维 · 大五人格测试</title>
+<link rel="stylesheet" href="app.css">
+</head><body>
+
+<div class="app">
+<aside class="side">
+ <div class="brand"><svg class="seal" viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="9" fill="var(--accent)"/><g fill="none" stroke="var(--on-accent)" stroke-width="2.2"><polygon points="21,8 33.4,17 28.7,31.5 13.3,31.5 8.6,17"/></g><circle cx="21" cy="21" r="3" fill="var(--on-accent)"/></svg>
+ <div><b>五维</b><small>大五人格分段测试</small></div></div>
+ <nav class="nav" id="nav"></nav>
+ <div class="sfoot"><span id="ver">v0.1.0 · M&amp;J Group</span><button class="tg" id="tg" aria-label="切换深浅色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+</aside>
+<main>
+
+<section id="v-home"></section>
+
+<section id="v-deep" hidden></section>
+
+<section id="v-quiz" class="quiz" hidden></section>
+
+<section id="v-res" hidden></section>
+
+<section id="v-about" class="about" hidden>
+ <div class="head"><div><h2>关于与说明</h2><p>量表来源、计分方式和使用边界</p></div></div>
+ <div class="panel">
+  <table>
+   <tr><td>快测</td><td>TIPI 十题人格量表，Gosling 等（2003），中文版 Lu 等（2020）。7 级评分，反向题 8 − 原分，每维两题取均分。</td></tr>
+   <tr><td>标准版</td><td>中国大五人格问卷简式版 CBF-PI-B，王孟成等（2011）。6 级评分，反向题 7 − 原分，每维 8 题加总。原文注明仅供研究使用，商业使用请联系作者。</td></tr>
+   <tr><td>深度版</td><td>IPIP-NEO-120，Johnson（2014），英文为公有领域，简体译本 Zhongyang Xu 等。5 级评分，反向题 6 − 原分，每维 24 题、每侧面 4 题。</td></tr>
+   <tr><td>分档</td><td>以量表分数区间的 40% / 60% 为界，粗分“偏低 / 中等 / 偏高”，不是常模百分位。</td></tr>
+   <tr><td>隐私</td><td>所有答案只保存在本机，不联网上传。</td></tr>
+  </table>
+  <p>本测试用于自我了解，不能作为心理诊断、招聘或录用依据。</p>
+  <p class="fine">M&amp;J Group · 473276@qq.com</p>
+ </div>
+ <div class="panel upd" id="upd-panel">
+  <h3>版本与更新</h3>
+  <p>当前版本 <b id="cur-ver">0.1.0</b></p>
+  <p class="fine" id="upd-msg">启动后会自动检查新版本，也可以手动检查。</p>
+  <div class="cta"><button class="btn" id="upd-check">检查更新</button></div>
+ </div>
+</section>
+
+</main></div>
+
+<div class="mask" id="upd" hidden role="dialog" aria-modal="true" aria-labelledby="upd-title">
+ <div class="dlg">
+  <h3 id="upd-title"></h3>
+  <p id="upd-lead"></p>
+  <div id="upd-notes" class="notes" hidden></div>
+  <div id="upd-prog" class="uprog" hidden><div class="pg"><i id="upd-bar"></i></div><p id="upd-ptext"></p></div>
+  <p id="upd-err" class="err" hidden role="alert"></p>
+  <div class="dfoot"><button class="btn" id="upd-later">以后再说</button><span class="sp"></span><button class="btn" id="upd-page">前往下载页面</button><button class="btn pri" id="upd-go">立即升级</button></div>
+ </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script></body></html>

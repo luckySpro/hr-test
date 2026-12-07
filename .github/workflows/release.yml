@@ -1,0 +1,114 @@
+name: Release
+
+# 推送 v0.1.0 这样的标签，或在 Actions 页面手动运行，生成 macOS 与 Windows 安装包。
+# 安装包先挂在草稿 Release 上，两个平台都成功后再公开，下载和升级地址不会指向半成品。
+#
+# 设置了 TAURI_SIGNING_PRIVATE_KEY（见 docs/RELEASE.md）后，Release 还会带上签名的升级包、
+# latest.json 和 policy.json：旧版本据此判断是否必须升级。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 版本标签，例如 v0.1.0（必须与 tauri.conf.json 里的版本一致）
+        required: true
+      force:
+        description: 强制所有旧版本升级到这个版本
+        type: boolean
+        default: false
+      notes:
+        description: 更新说明（显示在升级弹窗里）
+        required: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          # 只出 NSIS：WiX（MSI）不接受 “M&J Group” 里的 &，升级也走 NSIS 安装包
+          - platform: windows-latest
+            args: --bundles nsis
+    runs-on: ${{ matrix.platform }}
+    env:
+      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version matches the tag
+        shell: bash
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json',encoding='utf-8'))['version'])")
+          [ "v$v" = "$TAG" ] || { echo "::error::tauri.conf.json 的版本 $v 与标签 $TAG 不一致"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Bundle the title font
+        shell: bash
+        run: scripts/fetch-fonts.sh
+      - name: Updater key missing
+        if: env.HAS_UPDATER_KEY != 'true'
+        shell: bash
+        run: echo "::warning::未设置 TAURI_SIGNING_PRIVATE_KEY，这个版本没有应用内升级能力（运行 scripts/setup-updater-key.sh 设置）"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: npx --yes @tauri-apps/cli@2
+          tagName: ${{ env.TAG }}
+          releaseName: 五维 ${{ env.TAG }}
+          releaseBody: |
+            macOS：下载 .dmg（Apple 芯片与 Intel 通用）。首次打开如提示“无法验证开发者”，请在“系统设置 → 隐私与安全性”里点“仍要打开”。
+            Windows：下载 -setup.exe。如出现 SmartScreen 提示，点“更多信息 → 仍要运行”。
+          commitish: ${{ github.sha }}
+          releaseDraft: true
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }} ${{ env.HAS_UPDATER_KEY == 'true' && '--config src-tauri/tauri.updater.conf.json' || '' }}
+
+  publish:
+    needs: desktop
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      FORCE: ${{ inputs.force }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sign and attach the update policy
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        run: |
+          version="${TAG#v}"
+          minimum=$(jq -r .minimum src-tauri/update-policy.json)
+          if [ "$FORCE" = "true" ]; then minimum="$version"; fi
+          jq -n --arg v "$version" --arg m "$minimum" --arg n "$NOTES" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version: $v, minimum: $m, notes: $n, pub_date: $d}' > policy.json
+          cat policy.json
+          npx --yes @tauri-apps/cli@2 signer sign policy.json
+          gh release upload "$TAG" policy.json policy.json.sig --clobber
+      - name: Publish the release
+        run: gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false --latest

@@ -1,0 +1,4 @@
+/src-tauri/target
+/src-tauri/gen/schemas
+/ui/fonts/*.woff2
+.DS_Store
