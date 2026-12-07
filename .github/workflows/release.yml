@@ -79,7 +79,7 @@ jobs:
           releaseBody: |
             macOS：下载 .dmg（Apple 芯片与 Intel 通用）。首次打开如提示“无法验证开发者”，请在“系统设置 → 隐私与安全性”里点“仍要打开”。
             Windows：下载 -setup.exe。如出现 SmartScreen 提示，点“更多信息 → 仍要运行”。
-          commitish: ${{ github.sha }}
+          releaseCommitish: ${{ github.sha }}
           releaseDraft: true
           updaterJsonPreferNsis: true
           args: ${{ matrix.args }} ${{ env.HAS_UPDATER_KEY == 'true' && '--config src-tauri/tauri.updater.conf.json' || '' }}
