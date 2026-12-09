@@ -13,6 +13,7 @@
 - 轻快的背景音乐与答题音效：五声音阶旋律由 Web Audio 实时合成，不含音频文件；侧栏喇叭按钮一键开关。
 - 每次作答立即保存，随时“先存着，稍后继续”。
 - 总览页的五维雷达图自动采用已完成的最精确版本；深度版还给出 30 个细分侧面。
+- **综合解读**：按“稳定性 / 可塑性”两个高阶因子给出总体画像，对照适应型 / 过度控制型 / 控制不足型轮廓，挑出最有特点的维度组合，并列出可以发挥和可以留意的地方（依据见“关于与说明”）。
 - 答案只存在本机，不联网上传；浅色 / 深色主题。
 - 内置版本检查与强制升级（见 [docs/RELEASE.md](docs/RELEASE.md)）。
 
@@ -22,7 +23,8 @@
 | --- | --- |
 | ![总览](docs/screenshots/home-light.png) 总览与全程路线 | ![答题](docs/screenshots/quiz-light.png) 答题 |
 | ![段落完成](docs/screenshots/segment-done.png) 一段完成，自动进入下一段 | ![全部完成](docs/screenshots/final-light.png) 全部完成 |
-| ![深度版](docs/screenshots/deep-dark.png) 深色模式 | ![窄窗口](docs/screenshots/quiz-narrow.png) 窄窗口 |
+| ![综合解读](docs/screenshots/summary-light.png) 综合解读 | ![深度版](docs/screenshots/deep-dark.png) 深色模式 |
+| | ![窄窗口](docs/screenshots/quiz-narrow.png) 窄窗口 |
 
 ## 下载安装
 

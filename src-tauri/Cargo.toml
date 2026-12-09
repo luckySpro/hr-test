@@ -1,6 +1,6 @@
 [package]
 name = "wuwei"
-version = "0.1.1"
+version = "0.1.2"
 description = "五维 · 大五人格分段测试"
 authors = ["M&J Group <473276@qq.com>"]
 license = "MIT"

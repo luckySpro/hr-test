@@ -128,12 +128,66 @@ function trait(d,r,S,fac){const L=lvl(r.pct);
  return `<div class="tr"><div class="th"><b style="color:var(--${d})">${NAMES[d]}</b><span class="lvb">${LV[L]}</span></div>
  <div class="mt"><i style="width:${Math.max(3,r.pct*100)}%;background:var(--${d})"></i></div><p>${DESC[d][L]}</p><span class="raw">${raw}</span>
  ${fs.length?`<div class="fs">${fs.map(x=>`<div class="f"><span>${FACET[x]}</span><div class="mt"><i style="width:${Math.max(4,fac[x].pct*100)}%;background:var(--${d})"></i></div><em>${fac[x].val}</em></div>`).join('')}</div>`:''}</div>`}
+
+/* ---- 综合解读：元特质（Digman 1997；DeYoung 2006）、类型轮廓（RUO：适应型/过度控制型/控制不足型）、
+   维度两两组合的风格（Costa & McCrae 的“风格”思路，文字为本应用自撰）、特质与生活结果的稳定关联（Soto 2019, 2021） ---- */
+const LVL=x=>x>.6?'H':x<.4?'L':'M';
+const PAIRS=[
+ ['N','E','情绪基调',{HH:'情绪起伏较大，开心和烦恼都来得快，容易被周围气氛带动。',HL:'情绪偏沉、容易担忧，独处时容易反复思量，值得主动安排让自己愉快的事。',LH:'心情通常明朗乐观，压力下也能保持兴致，容易感染身边的人。',LL:'情绪平稳而安静，不大起大落，满足感多来自平静规律的生活。'}],
+ ['N','O','面对变化',{HH:'感受细腻、想象丰富，容易把担心放大，也善于从经历中领悟。',HL:'遇到不确定时倾向回到熟悉做法求稳，突如其来的变化会带来较大压力。',LH:'对新情况好奇而从容，常能把变化当成机会。',LL:'遇事冷静务实，不爱多想，按惯例把问题解决。'}],
+ ['N','A','冲突处理',{HH:'不愿与人起冲突，容易把不满压在心里，事后反复琢磨。',HL:'被冒犯时反应较快较强，话可能说得直接，事后容易后悔。',LH:'冲突中也能心平气和，常是缓和气氛的那个人。',LL:'不容易被激怒，该坚持时会冷静地守住立场。'}],
+ ['N','C','自我管理',{HH:'对自己要求高、做事认真，但容易紧张、追求完美，需要给自己留余地。',HL:'情绪和一时冲动容易打断计划，借助外部提醒和小步目标会更顺。',LH:'自律且沉得住气，压力下仍能按计划推进。',LL:'心态放松、随遇而安，不太为截止日期焦虑，但要留意拖延。'}],
+ ['E','O','兴趣取向',{HH:'喜欢新鲜体验，也喜欢拉上别人一起尝试，兴趣广泛。',HL:'偏爱热闹、实在的活动，如聚会、运动、团队项目。',LH:'兴趣偏向独自探索：阅读、思考、艺术或研究。',LL:'偏爱熟悉、安静的爱好，在固定的小圈子里最自在。'}],
+ ['E','A','人际风格',{HH:'热情友善，乐于结交和帮助他人，容易受欢迎。',HL:'主动、有主见，喜欢主导局面，善于竞争和争取。',LH:'温和低调，体贴而不张扬，更喜欢一对一的深交。',LL:'独立、慎于交往，不轻易表态，重视个人空间。'}],
+ ['E','C','做事节奏',{HH:'精力充沛又有条理，善于带动大家把事情推进到底。',HL:'热情高、点子多，开头很快，需要留意坚持到最后。',LH:'安静踏实，按部就班地把事情做好。',LL:'节奏舒缓，偏好低强度、灵活的安排。'}],
+ ['O','A','观念态度',{HH:'开放包容，愿意理解不同观点，也照顾他人感受。',HL:'独立思考、敢于质疑，乐于辩论，不轻易随大流。',LH:'尊重传统与规则，重视和谐与人情。',LL:'立场坚定、讲求实际，对不同观点较少让步。'}],
+ ['O','C','学习方式',{HH:'既好奇又有方法，适合系统、深入的学习与研究。',HL:'灵感多、兴趣跳跃，适合探索式、项目式的学习。',LH:'偏好明确实用的知识，按步骤练习效果最好。',LL:'在实践中边做边学最有效，目标宜短而具体。'}],
+ ['A','C','品格风格',{HH:'可靠又体贴，是别人信得过、靠得住的伙伴。',HL:'好相处、乐于帮忙，但答应的事可能需要提醒才能落实。',LH:'认真讲原则，对人对事要求都高，有时显得严格。',LL:'随性独立，不太受规则和他人期待的约束。'}]];
+const GOOD={E:{H:'社交主动、积极情绪多；研究中外向性与幸福感、社会地位的关联较稳定。',L:'专注、善于倾听，适合需要独立深入的工作。'},
+ A:{H:'信任与合作意识强，是团队里的润滑剂；研究中宜人性与志愿服务等亲社会行为相关。',L:'直率、敢于坚持，在谈判和争取资源时不易吃亏。'},
+ C:{H:'自律可靠；在大量研究中，尽责性与工作表现、健康行为的关联最为稳定。',L:'灵活，能适应临时变化，不被条条框框束缚。'},
+ N:{H:'对风险和细节敏感，体察他人情绪的能力往往更强。',L:'抗压、情绪稳定，在紧张局面中容易成为“定海神针”。'},
+ O:{H:'好奇、有创造力，乐于接受新观点；开放性与兴趣和职业取向的关联较明显。',L:'务实专注，执行稳定，不容易被新奇事物分散精力。'}};
+const WATCH={E:{H:'精力容易被社交分散，安静专注的时间需要刻意留出来。',L:'主动拓展人脉、在人前表达自己的需要，可能需要多一点练习。'},
+ A:{H:'不太会拒绝别人，记得把自己的需要也放进考虑。',L:'表达方式可能让人感到强硬，重要场合可以多一句缓冲。'},
+ C:{H:'容易追求完美、难以放松，适当降低标准反而更持久。',L:'计划落实和拖延是主要挑战，清单、截止提醒和同伴监督会有帮助。'},
+ N:{H:'压力下情绪负担较重；研究中神经质与较多负面情绪相关，值得关注睡眠、运动和可倾诉的对象。',L:'可能低估风险，或察觉不到别人正在紧张。'},
+ O:{H:'兴趣多易分散，重复性的工作可能较难坚持。',L:'面对新方法时，给自己一次“先试试”的机会。'}};
+const MS={H:'沉稳可靠',M:'稳中有变',L:'感受敏锐、随性'},MP={H:'乐于探索',M:'张弛有度',L:'专注熟悉领域'};
+function synthesis(p,fac){
+ const S=(p.A+p.C+(1-p.N))/3,P=(p.E+p.O)/2,ls=LVL(S),lp=LVL(P);
+ const head=`${MS[ls]} · ${MP[lp]}`;
+ const sTxt={H:'情绪稳定、待人友善、做事有条理这三方面整体偏高，属于研究中所说的“稳定性”较强：目标感清楚，较少被冲动和情绪打乱。',M:'“稳定性”（情绪稳定、友善、条理三者合起来）处在中间，大多数时候能保持节奏，偶尔会被情绪或琐事打乱。',L:'“稳定性”（情绪稳定、友善、条理三者合起来）偏低，感受更直接，行事更随性，也更容易被压力和冲动牵动。'}[ls];
+ const pTxt={H:'外向和开放两方面偏高，即“可塑性”较强：主动接触新的人和事，愿意探索与改变。',M:'“可塑性”（外向与开放合起来）处在中间，对新的人和事既不排斥，也不刻意追求。',L:'“可塑性”（外向与开放合起来）偏低，更喜欢熟悉的环境和方式，探索欲较克制。'}[lp];
+ let type='';
+ if(p.N<.4&&p.E>=.5&&p.A>=.5&&p.C>=.5&&p.O>=.45)type='整体轮廓接近研究中反复出现的“适应型”（resilient）：情绪稳定，其他四个维度均不低，通常意味着较好的社会适应和抗压能力。';
+ else if(p.N>.6&&p.E<.4)type='整体轮廓接近“过度控制型”（overcontrolled）：内敛、情绪敏感、倾向克制自己。这类人往往认真体贴，但也更容易独自消化压力。';
+ else if(p.N>.5&&p.A<.4&&p.C<.4)type='整体轮廓接近“控制不足型”（undercontrolled）：随性直接、不爱受约束，行动快，冲动时也需要更多自我提醒。';
+ const ext=k=>Math.abs(p[k]-.5);
+ const pairs=PAIRS.filter(([a,b])=>LVL(p[a])!=='M'&&LVL(p[b])!=='M').sort((x,y)=>ext(y[0])+ext(y[1])-ext(x[0])-ext(x[1])).slice(0,4);
+ const tr=AX.filter(k=>LVL(p[k])!=='M').sort((a,b)=>ext(b)-ext(a));
+ const goods=tr.slice(0,3).map(k=>[k,GOOD[k][LVL(p[k])]]),watch=tr.slice(0,3).map(k=>[k,WATCH[k][LVL(p[k])]]);
+ const lvTag=k=>`${NAMES[k]}${LVL(p[k])==='H'?'偏高':'偏低'}`;
+ let facTxt='';
+ if(fac){const fs=Object.keys(fac).map(k=>[k,fac[k].pct]).sort((a,b)=>b[1]-a[1]);
+  const top=fs.slice(0,3),low=fs.slice(-3).reverse();
+  facTxt=`30 个细分侧面里，得分最高的是${top.map(([k])=>`${FACET[k]}（${NAMES[k[0]]}）`).join('、')}；得分最低的是${low.map(([k])=>`${FACET[k]}（${NAMES[k[0]]}）`).join('、')}。同一个维度内部也可能有高有低，侧面比总分更能说明具体表现。`}
+ const html=`<div class="syn panel"><span class="nk">综合解读</span><h3>${head}</h3>
+ <p>${sTxt}${pTxt}</p>${type?`<p>${type}</p>`:''}
+ ${pairs.length?`<h4>组合特点</h4><div class="pairs">${pairs.map(([a,b,t,d])=>`<div class="pair"><b>${t}</b><span>${lvTag(a)} × ${lvTag(b)}</span><p>${d[LVL(p[a])+LVL(p[b])]}</p></div>`).join('')}</div>`:`<p>五个维度都处在中间区域，没有特别突出的组合；这意味着在不同场合里都比较能灵活切换。</p>`}
+ ${goods.length?`<div class="gw"><div><h4>可以发挥的</h4><ul>${goods.map(([k,t])=>`<li><b>${lvTag(k)}</b>：${t}</li>`).join('')}</ul></div><div><h4>可以留意的</h4><ul>${watch.map(([k,t])=>`<li><b>${lvTag(k)}</b>：${t}</li>`).join('')}</ul></div></div>`:''}
+ ${facTxt?`<p>${facTxt}</p>`:''}
+ <p class="fine">解读依据：大五人格的两个高阶因子“稳定性 / 可塑性”（Digman 1997；DeYoung 2006）、跨文化重复出现的适应型 / 过度控制型 / 控制不足型轮廓、按维度两两组合解读的“风格”思路（Costa &amp; McCrae），以及经大样本重复验证的特质与生活结果关联（Soto 2019, 2021）。描述的是倾向而非定论，人格在不同情境和人生阶段也会变化。</p></div>`;
+ const text=[`综合解读：${head}`,sTxt+pTxt,type,...pairs.map(([a,b,t,d])=>`${t}（${lvTag(a)}×${lvTag(b)}）：${d[LVL(p[a])+LVL(p[b])]}`),...goods.map(([k,t])=>`可以发挥：${t}`),...watch.map(([k,t])=>`可以留意：${t}`),facTxt].filter(Boolean);
+ return{html,text}}
+
 const ORD=['E','A','C','N','S','O'];
 function renderRes(id,opt={}){cur=id;
- const ids=id==='ipip-all'?deepDone().map(u=>'ipip-'+u):[id];let body='',txt=[],p={},has=0;
- for(const x of ids){const r=score(x);for(const d of ORD)if(r.dims[d]){body+=trait(d,r.dims[d],r.S,r.fac);txt.push(`${NAMES[d]}：${LV[lvl(r.dims[d].pct)]}`);
+ const ids=id==='ipip-all'?deepDone().map(u=>'ipip-'+u):[id];let body='',txt=[],p={},has=0,allFac={};
+ for(const x of ids){const r=score(x);Object.assign(allFac,r.fac);for(const d of ORD)if(r.dims[d]){body+=trait(d,r.dims[d],r.S,r.fac);txt.push(`${NAMES[d]}：${LV[lvl(r.dims[d].pct)]}`);
   if(d==='S')p.N=1-r.dims[d].pct;else p[d]=r.dims[d].pct;has++}}
  const full=AX.every(k=>p[k]!=null);
+ const syn=full?synthesis(p,id==='ipip-all'&&Object.keys(allFac).length===30?allFac:null):null;
  const title=id==='ipip-all'?'深度版汇总':TESTS[id].title+'结果';
  const n=nextSeg(),k=JOURNEY.filter(done).length;
  const tip=opt.final?'7 段全部完成。下面是深度版五个维度的完整结果和 30 个细分侧面。':n?`全程已完成 ${k}/7 段。`:'全部 7 段已完成。';
@@ -141,11 +195,11 @@ function renderRes(id,opt={}){cur=id;
  const banner=opt.justDone&&n?`<div class="next"><div><span class="nk">第 ${k} 段完成</span><h3>下一段：${SEG_NAME(n)}</h3><p>${intro(n)} · 约 ${segMin(n)} 分钟</p></div>
   <div class="nact"><button class="btn pri big" data-go="${n}" id="go-next">继续<small id="cdt"></small></button><button class="btn" data-pause>先休息一下</button></div></div>`:'';
  $('#v-res').innerHTML=`${path(null)}${banner}<div class="head"><div><h2>${opt.final?'全部完成 · 你的五维结果':title}</h2><p>${tip}</p></div></div>
- <div class="rgrid">${full?`<div class="panel"><div class="fig">${radar(p)}</div><p class="note" style="margin-top:8px">图中神经质越高，情绪越容易起伏。竖线标出 40% 与 60% 的分界。</p></div>`:''}
+ ${syn?syn.html:''}<div class="rgrid">${full?`<div class="panel"><div class="fig">${radar(p)}</div><p class="note" style="margin-top:8px">图中神经质越高，情绪越容易起伏。竖线标出 40% 与 60% 的分界。</p></div>`:''}
  <div class="panel" style="${full?'':'grid-column:1/-1'}">${body}</div></div>
  <div class="ract">${n?`<button class="btn pri" data-go="${n}">继续下一段：${SEG_NAME(n)}</button>`:`<button class="btn pri" data-nav="home">回到总览</button>`}
  <button class="btn" data-copy>复制结果文字</button>${id!=='ipip-all'?`<button class="btn" data-reset="${id}">重做</button>`:''}<span class="st" id="cp"></span></div>`;
- $('#v-res').dataset.t=title+'\n'+txt.join('\n');show('res');
+ $('#v-res').dataset.t=title+'\n'+txt.join('\n')+(syn?'\n\n'+syn.text.join('\n'):'');show('res');
  if(banner){let s=8;const c=$('#cdt');c.textContent=` · ${s} 秒后自动开始`;
   cd=setInterval(()=>{s--;if(s<=0){stopCountdown();start(n)}else c.textContent=` · ${s} 秒后自动开始`},1000)}}
 
